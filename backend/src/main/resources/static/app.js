@@ -133,15 +133,46 @@ function authScreen(title, hint, fields, submitText, onSubmit) {
   app.replaceChildren(form);
 }
 
-function showLogin() {
+/** Экран ввода шестизначного кода из письма. */
+function showCode(challengeId, hint, path, done) {
+  authScreen('Код из письма', hint, [
+    field('Код', input('code', '', { required: true, inputMode: 'numeric', maxLength: 6, minLength: 6, autocomplete: 'one-time-code' })),
+    button('Назад ко входу', showLogin, 'quiet'),
+  ], 'Подтвердить', async data => {
+    await done(await api(path, { method: 'POST', body: { challengeId, code: data.code.trim(), clientType: 'WEB' } }));
+  });
+}
+
+async function signedIn(result) {
+  state.token = result.accessToken;
+  state.user = result.user;
+  await start();
+}
+
+function showRegister() {
+  authScreen('Регистрация', 'На указанный email придёт код подтверждения.', [
+    field('ФИО', input('displayName', '', { required: true, maxLength: 160 })),
+    field('Email', input('email', '', { type: 'email', required: true })),
+    field('Пароль (от 12 символов, A-z, цифра, спецсимвол)', input('password', '', { type: 'password', required: true, autocomplete: 'new-password' })),
+    button('Назад ко входу', showLogin, 'quiet'),
+  ], 'Зарегистрироваться', async data => {
+    const challenge = await api('/api/auth/register', { method: 'POST', body: data });
+    showCode(challenge.challengeId, 'Введите код, отправленный на ' + data.email, '/api/auth/register/confirm', async () => {
+      await showLogin();
+    });
+  });
+}
+
+async function showLogin() {
+  const { twoFactorEnabled } = await api('/api/auth/options').catch(() => ({}));
   authScreen('Вход', 'Маркетплейс аренды', [
     field('Email', input('email', '', { type: 'email', required: true, autocomplete: 'username' })),
     field('Пароль', input('password', '', { type: 'password', required: true, autocomplete: 'current-password' })),
+    twoFactorEnabled ? button('Регистрация', showRegister, 'quiet') : '',
   ], 'Войти', async data => {
     const result = await api('/api/auth/login', { method: 'POST', body: { ...data, clientType: 'WEB' } });
-    state.token = result.accessToken;
-    state.user = result.user;
-    await start();
+    if (!result.codeRequired) return signedIn(result);
+    showCode(result.challengeId, 'Введите код, отправленный на ' + data.email, '/api/auth/2fa/verify', signedIn);
   });
 }
 

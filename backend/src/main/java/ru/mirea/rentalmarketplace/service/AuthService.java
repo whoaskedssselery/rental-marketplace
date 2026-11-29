@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.mirea.rentalmarketplace.config.AppProperties;
 import ru.mirea.rentalmarketplace.domain.RefreshSession;
 import ru.mirea.rentalmarketplace.domain.UserAccount;
+import ru.mirea.rentalmarketplace.domain.VerificationCode;
 import ru.mirea.rentalmarketplace.dto.AuthDtos.AuthResponse;
 import ru.mirea.rentalmarketplace.dto.AuthDtos.ChangePasswordRequest;
 import ru.mirea.rentalmarketplace.dto.AuthDtos.InitialPasswordChangeRequest;
@@ -46,6 +47,7 @@ public class AuthService {
     private final AppProperties properties;
     private final RequestMetadata metadata;
     private final AuditService audit;
+    private final VerificationService verification;
     private final String dummyHash;
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -53,7 +55,8 @@ public class AuthService {
                        PasswordEncoder passwordEncoder, PasswordPolicy passwordPolicy,
                        LoginAttemptService attempts, JwtService jwtService,
                        CurrentUserService currentUser, AppProperties properties,
-                       RequestMetadata metadata, AuditService audit) {
+                       RequestMetadata metadata, AuditService audit, VerificationService verification) {
+        this.verification = verification;
         this.users = users;
         this.sessions = sessions;
         this.passwordEncoder = passwordEncoder;
@@ -68,9 +71,12 @@ public class AuthService {
         this.dummyHash = passwordEncoder.encode("constant-dummy-password-never-used");
     }
 
-    /** Проверяет пароль и создаёт новую серверную сессию. */
+    /**
+     * Первый шаг входа: проверяет пароль. Возвращает {@link AuthResponse} с новой сессией
+     * либо CodeChallenge, если включён второй фактор.
+     */
     @Transactional
-    public AuthResponse login(LoginRequest request) {
+    public Object login(LoginRequest request) {
         String email = normalizeEmail(request.email());
         UserAccount user = users.findByEmailIgnoreCase(email).orElse(null);
         // BCrypt-проверка выполняется и для неизвестного email, чтобы уменьшить различия по времени ответа.
@@ -81,8 +87,24 @@ public class AuthService {
             throw new AuthenticationFailedException();
         }
         attempts.recordSuccess(user.getId());
+        if (verification.enabled()) {
+            return verification.send(user, VerificationCode.Purpose.LOGIN);
+        }
+        return completeLogin(user, request.effectiveClientType());
+    }
+
+    /** Второй шаг входа: сессия выдаётся только после верного кода из письма. */
+    @Transactional(noRollbackFor = ru.mirea.rentalmarketplace.error.BadRequestException.class)
+    public AuthResponse verifyLogin(ru.mirea.rentalmarketplace.dto.AuthDtos.VerifyCodeRequest request) {
+        UserAccount user = verification.verify(request.challengeId(), request.code(), VerificationCode.Purpose.LOGIN);
+        if (!user.isEnabled()) throw new AuthenticationFailedException();
+        return completeLogin(user, request.effectiveClientType());
+    }
+
+    private AuthResponse completeLogin(UserAccount user,
+                                       ru.mirea.rentalmarketplace.dto.AuthDtos.ClientType clientType) {
         AuthResponse response = issueSession(user);
-        audit.record("LOGIN_SUCCESS", "USER", user.getId(), "Успешный вход", Map.of("clientType", request.effectiveClientType().name()));
+        audit.record("LOGIN_SUCCESS", "USER", user.getId(), "Успешный вход", Map.of("clientType", clientType.name()));
         return response;
     }
 

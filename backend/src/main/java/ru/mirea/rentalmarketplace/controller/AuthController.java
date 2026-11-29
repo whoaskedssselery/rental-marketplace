@@ -23,6 +23,12 @@ import ru.mirea.rentalmarketplace.dto.AuthDtos.LoginRequest;
 import ru.mirea.rentalmarketplace.dto.AuthDtos.RefreshRequest;
 import ru.mirea.rentalmarketplace.domain.Role;
 import ru.mirea.rentalmarketplace.service.AuthService;
+import ru.mirea.rentalmarketplace.dto.AuthDtos.AuthOptions;
+import ru.mirea.rentalmarketplace.dto.AuthDtos.CodeChallenge;
+import ru.mirea.rentalmarketplace.dto.AuthDtos.RegisterRequest;
+import ru.mirea.rentalmarketplace.dto.AuthDtos.VerifyCodeRequest;
+import ru.mirea.rentalmarketplace.service.RegistrationService;
+import ru.mirea.rentalmarketplace.service.VerificationService;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -36,16 +42,51 @@ public class AuthController {
     private final AuthService auth;
     private final AppProperties properties;
 
-    public AuthController(AuthService auth, AppProperties properties) {
+    private final RegistrationService registration;
+    private final VerificationService verification;
+
+    public AuthController(AuthService auth, AppProperties properties,
+                          RegistrationService registration, VerificationService verification) {
+        this.registration = registration;
+        this.verification = verification;
         this.auth = auth;
         this.properties = properties;
     }
 
     /** В web-режиме помещает refresh-токен только в HttpOnly cookie. */
     @PostMapping("/login")
-    public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
-        AuthResponse issued = auth.login(request);
-        if (request.effectiveClientType() == ClientType.WEB) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request, HttpServletResponse response) {
+        Object result = auth.login(request);
+        if (result instanceof AuthResponse issued) {
+            return ResponseEntity.ok(deliver(issued, request.effectiveClientType(), response));
+        }
+        // 202: пароль верный, но вход завершится только после кода из письма.
+        return ResponseEntity.status(202).body(result);
+    }
+
+    @PostMapping("/2fa/verify")
+    public AuthResponse verifyCode(@Valid @RequestBody VerifyCodeRequest request, HttpServletResponse response) {
+        return deliver(auth.verifyLogin(request), request.effectiveClientType(), response);
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<CodeChallenge> register(@Valid @RequestBody RegisterRequest request) {
+        return ResponseEntity.status(202).body(registration.register(request));
+    }
+
+    @PostMapping("/register/confirm")
+    public ResponseEntity<Void> confirmRegistration(@Valid @RequestBody VerifyCodeRequest request) {
+        registration.confirm(request);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/options")
+    public AuthOptions options() {
+        return new AuthOptions(verification.enabled());
+    }
+
+    private AuthResponse deliver(AuthResponse issued, ClientType clientType, HttpServletResponse response) {
+        if (clientType == ClientType.WEB) {
             setRefreshCookie(response, issued.refreshToken(), issued.refreshExpiresAt());
             syncSwaggerCookie(response, issued);
             return withoutRefreshToken(issued);
