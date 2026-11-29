@@ -10,6 +10,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.web.multipart.MultipartFile;
 import ru.mirea.rentalmarketplace.config.AppProperties;
 import ru.mirea.rentalmarketplace.domain.RentalListing;
@@ -90,42 +91,47 @@ public class CsvRequestService {
         this.audit = audit;
     }
 
-    /** Проверяет CSV без записи в базу. */
-    @Transactional(readOnly = true)
+    /**
+     * Проверяет CSV без записи в базу: строки проходят те же правила, что и при импорте,
+     * после чего транзакция откатывается.
+     */
+    @Transactional
     public ImportPreview preview(MultipartFile file, ImportMode mode) {
-        ParsedFile parsed = parse(file, mode == null ? ImportMode.CREATE_ONLY : mode);
-        return new ImportPreview(parsed.totalRows(), parsed.rows().size(), parsed.issues().size(), parsed.issues());
+        Outcome outcome = process(file, mode == null ? ImportMode.CREATE_ONLY : mode);
+        TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+        int valid = outcome.created() + outcome.updated();
+        return new ImportPreview(outcome.totalRows(), valid, outcome.totalRows() - valid, outcome.issues());
     }
 
     /** Применяет только валидные строки и возвращает детальный итог. */
     @Transactional
     public ImportResult apply(MultipartFile file, ImportMode mode) {
         ImportMode effectiveMode = mode == null ? ImportMode.CREATE_ONLY : mode;
-        ParsedFile parsed = parse(file, effectiveMode);
+        Outcome outcome = process(file, effectiveMode);
+        int skipped = outcome.totalRows() - outcome.created() - outcome.updated();
+        audit.record("REQUEST_CSV_IMPORTED", "RENTAL_REQUEST", null, "Импортирован CSV с заявками",
+                Map.of("created", outcome.created(), "updated", outcome.updated(),
+                        "skipped", skipped, "mode", effectiveMode.name()));
+        return new ImportResult(outcome.totalRows(), outcome.created(), outcome.updated(), skipped, outcome.issues());
+    }
+
+    private Outcome process(MultipartFile file, ImportMode mode) {
+        ParsedFile parsed = parse(file, mode);
         UserAccount actor = currentUser.requireEntity();
         int created = 0;
         int updated = 0;
-        int skipped = parsed.issues().size();
-        List<RowIssue> runtimeIssues = new ArrayList<>(parsed.issues());
+        List<RowIssue> issues = new ArrayList<>(parsed.issues());
         for (ParsedRow row : parsed.rows()) {
             try {
                 RentalRequest existing = requests.findByRequestNumberIgnoreCase(row.request().requestNumber())
                         .orElse(null);
-                if (existing != null && effectiveMode == ImportMode.CREATE_ONLY) {
-                    runtimeIssues.add(new RowIssue(row.rowNumber(), "requestNumber", "Запись уже существует"));
-                    skipped++;
-                    continue;
-                }
                 requestService.upsertFromImport(existing, row.request(), actor);
                 if (existing == null) created++; else updated++;
             } catch (RuntimeException ex) {
-                runtimeIssues.add(new RowIssue(row.rowNumber(), "row", safeMessage(ex)));
-                skipped++;
+                issues.add(new RowIssue(row.rowNumber(), "row", safeMessage(ex)));
             }
         }
-        audit.record("REQUEST_CSV_IMPORTED", "RENTAL_REQUEST", null, "Импортирован CSV с заявками",
-                Map.of("created", created, "updated", updated, "skipped", skipped, "mode", effectiveMode.name()));
-        return new ImportResult(parsed.totalRows(), created, updated, skipped, List.copyOf(runtimeIssues));
+        return new Outcome(parsed.totalRows(), created, updated, List.copyOf(issues));
     }
 
     /** Экспортирует текущую выборку постранично, не загружая весь набор в память. */
@@ -301,6 +307,8 @@ public class CsvRequestService {
         String message = ex.getMessage();
         return message == null || message.isBlank() ? "Некорректная строка" : message;
     }
+
+    private record Outcome(int totalRows, int created, int updated, List<RowIssue> issues) { }
 
     private record ParsedRow(long rowNumber, RequestUpsert request) { }
 
