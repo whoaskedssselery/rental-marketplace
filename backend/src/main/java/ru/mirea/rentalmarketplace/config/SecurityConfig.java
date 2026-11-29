@@ -57,6 +57,8 @@ public class SecurityConfig {
                                 "/errors/**"
                         ).permitAll()
                         .requestMatchers("/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
+                        .requestMatchers("/api/auth/2fa/verify", "/api/auth/register", "/api/auth/register/confirm",
+                                "/api/auth/options").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").hasRole("ADMIN")
                         .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
 

@@ -27,6 +27,31 @@ public final class AuthDtos {
         }
     }
 
+    /** Ответ «требуется код из письма». */
+    public record CodeChallenge(boolean codeRequired, java.util.UUID challengeId, Instant expiresAt) {
+    }
+
+    /** Код из письма для входа или подтверждения регистрации. */
+    public record VerifyCodeRequest(
+            @jakarta.validation.constraints.NotNull java.util.UUID challengeId,
+            @NotBlank @Size(min = 6, max = 6) String code,
+            ClientType clientType) {
+        public ClientType effectiveClientType() {
+            return clientType == null ? ClientType.NATIVE : clientType;
+        }
+    }
+
+    /** Самостоятельная регистрация. */
+    public record RegisterRequest(
+            @NotBlank @Email @Size(max = 254) String email,
+            @NotBlank @Size(max = 160) String displayName,
+            @NotBlank @Size(max = 128) String password) {
+    }
+
+    /** Что доступно на экране входа. */
+    public record AuthOptions(boolean twoFactorEnabled) {
+    }
+
     /** Запрос ротации native refresh-токена. */
     public record RefreshRequest(@Size(max = 512) String refreshToken) {
     }
