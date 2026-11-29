@@ -29,7 +29,11 @@ cp .env.example .env        # задайте пароли и JWT_SECRET_BASE64 (
 docker compose --env-file .env up -d --wait
 ```
 
-- Swagger UI: http://localhost:8080/swagger-ui.html (доступ у администратора)
+Или одной командой из корня: `powershell -ExecutionPolicy Bypass -File .\backend\start-compose.ps1`.
+
+- Web-интерфейс: http://localhost:8080/ (заявки, объекты, пользователи, аудит, статистика;
+  оформление повторяет настольный клиент)
+- Swagger UI: http://localhost:8080/swagger-ui.html (доступ у администратора после входа в web)
 - Health: http://localhost:8080/actuator/health
 - PostgreSQL: `jdbc:postgresql://localhost:55432/<POSTGRES_DB>`
 - Вход: `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` из `.env`
