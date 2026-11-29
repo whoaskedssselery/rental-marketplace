@@ -141,6 +141,7 @@ public class RentalRequestService {
     public RequestResponse archive(UUID id) {
         RentalRequest entity = require(id);
         archiveInternal(entity, currentUser.requireEntity());
+        requests.flush();
         audit.record("REQUEST_ARCHIVED", "RENTAL_REQUEST", id,
                 "Заявка " + entity.getRequestNumber() + " перемещена в архив", Map.of());
         return mapper.toResponse(entity);

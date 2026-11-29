@@ -73,6 +73,7 @@ public class ListingService {
         listing.setDescription(normalizeNullable(request.description()));
         if (request.ownerId() != null) listing.setOwner(resolveOwner(request.ownerId()));
         if (request.active() != null) listing.setActive(request.active());
+        listings.saveAndFlush(listing);
         audit.record("LISTING_UPDATED", "LISTING", id, "Изменён объект " + code, Map.of());
         return toResponse(listing);
     }
@@ -85,6 +86,7 @@ public class ListingService {
             throw new ConflictException("Объект уже изменён. Обновите список");
         }
         listing.setActive(active);
+        listings.saveAndFlush(listing);
         audit.record(active ? "LISTING_ACTIVATED" : "LISTING_DEACTIVATED", "LISTING", id,
                 (active ? "Включён" : "Отключён") + " объект " + listing.getCode(), Map.of());
         return toResponse(listing);

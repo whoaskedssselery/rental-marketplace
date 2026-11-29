@@ -63,6 +63,7 @@ public class NoteService {
         }
         note.setBody(request.body().trim());
         note.setPinned(request.pinned());
+        notes.saveAndFlush(note);
         audit.record("NOTE_UPDATED", "REQUEST_NOTE", noteId, "Изменена заметка", Map.of("requestId", requestId));
         return toResponse(note);
     }

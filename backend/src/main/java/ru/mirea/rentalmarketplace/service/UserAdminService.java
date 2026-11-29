@@ -81,6 +81,7 @@ public class UserAdminService {
         user.setDisplayName(request.displayName().trim());
         user.setEnabled(request.enabled());
         user.setRoles(roles);
+        users.saveAndFlush(user);
         if (!request.enabled()) sessions.revokeAllForUser(id, Instant.now());
         audit.record("USER_UPDATED", "USER", id, "Изменён пользователь " + email, Map.of("roles", roles, "enabled", request.enabled()));
         return toResponse(user);
