@@ -22,6 +22,8 @@ JWT + refresh-сессии, Swagger, Docker Compose. Продолжает сис
 
 ## Запуск
 
+Из папки `backend/` (корневой `.env` относится к настольному клиенту):
+
 ```bash
 cp .env.example .env        # задайте пароли и JWT_SECRET_BASE64 (например, openssl rand -base64 48)
 docker compose --env-file .env up -d --wait
