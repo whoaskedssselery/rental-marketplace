@@ -117,7 +117,7 @@ public class RentalRequestService {
         verifyVersion(request.version(), entity.getVersion());
         UserAccount actor = currentUser.requireEntity();
         RentalListing listing = resolveListing(request.listingId());
-        UserAccount renter = resolveRenter(request.renterId(), actor);
+        UserAccount renter = request.renterId() == null ? entity.getRenter() : resolveRenter(request.renterId(), actor);
 
         boolean schedulingChanged = !entity.getListing().getId().equals(listing.getId())
                 || !entity.getStartDate().equals(request.startDate())
