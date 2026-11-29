@@ -66,7 +66,7 @@ springdoc:
 
 app:
   jwt:
-    secret-base64: ${JWT_SECRET_BASE64:Zm9yLWxvY2FsLXRlc3RzLW9ubHktY2hhbmdlLW1lLTEyMzQ1Njc4OTA=}
+    secret-base64: ${JWT_SECRET_BASE64}
     issuer: ${JWT_ISSUER:rental-marketplace}
     access-minutes: ${ACCESS_TOKEN_MINUTES:10}
     refresh-days: ${REFRESH_TOKEN_DAYS:14}
