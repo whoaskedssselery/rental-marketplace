@@ -51,9 +51,9 @@ public class ListingService {
                 request.category().trim(), request.pricePerDay(), owner);
         listing.setDescription(normalizeNullable(request.description()));
         if (request.active() != null) listing.setActive(request.active());
-        listings.save(listing);
-        audit.record("LISTING_CREATED", "LISTING", listing.getId(), "Создан объект " + code, Map.of());
-        return toResponse(listing);
+        RentalListing saved = listings.saveAndFlush(listing);
+        audit.record("LISTING_CREATED", "LISTING", saved.getId(), "Создан объект " + code, Map.of());
+        return toResponse(saved);
     }
 
     @Transactional

@@ -48,10 +48,10 @@ public class NoteService {
         UserAccount actor = currentUser.requireEntity();
         RequestNote note = new RequestNote(UUID.randomUUID(), rentalRequest, actor,
                 request.body().trim(), request.pinned());
-        notes.save(note);
-        audit.record("NOTE_CREATED", "REQUEST_NOTE", note.getId(),
+        RequestNote saved = notes.saveAndFlush(note);
+        audit.record("NOTE_CREATED", "REQUEST_NOTE", saved.getId(),
                 "Добавлена заметка к заявке", Map.of("requestId", requestId));
-        return toResponse(note);
+        return toResponse(saved);
     }
 
     @Transactional

@@ -1,0 +1,48 @@
+# Rental Marketplace — backend (КР №3)
+
+Spring Boot 3.5 / Java 21 REST API для маркетплейса аренды: PostgreSQL 17, Flyway, Spring Security,
+JWT + refresh-сессии, Swagger, Docker Compose. Продолжает систему из КР №1–2
+(JavaFX-клиент лежит в корне репозитория).
+
+## Соответствие теме
+
+| Понятие задания | В проекте |
+|---|---|
+| Основная сущность | `RentalRequest` — заявка на аренду (`/api/requests`) |
+| Справочная сущность | `RentalListing` — объект аренды (`/api/listings`, включение/отключение через `active`) |
+| Статус | `RentalRequestStatus` (NEW, CONFIRMED, ACTIVE, COMPLETED, CANCELLED, REJECTED) |
+| Вычисляемый показатель | `PriorityLevel` (`PriorityCalculator`) |
+| Числовой показатель | `totalPrice` (сумма = цена за день × число дней, считается на сервере) |
+| Логический признак | `depositPaid` (залог внесён) |
+| Заметки, теги | `RequestNote`, `request_tag` |
+| Роли | RENTER (просмотр), OWNER (редактирование), ADMIN (администрирование) |
+
+Бизнес-правила: допустимые переходы статусов, запрет пересечения броней одного объекта
+(ограничение PostgreSQL + проверка в сервисе → HTTP 409), объект и даты меняются только у новой заявки.
+
+## Запуск
+
+```bash
+cp .env.example .env        # задайте пароли и JWT_SECRET_BASE64 (например, openssl rand -base64 48)
+docker compose --env-file .env up -d --wait
+```
+
+- Swagger UI: http://localhost:8080/swagger-ui.html (доступ у администратора)
+- Health: http://localhost:8080/actuator/health
+- PostgreSQL: `jdbc:postgresql://localhost:55432/<POSTGRES_DB>`
+- Вход: `BOOTSTRAP_ADMIN_EMAIL` / `BOOTSTRAP_ADMIN_PASSWORD` из `.env`
+  (при первом входе потребуется сменить временный пароль)
+
+`docker compose down` не удаляет данные базы (named volume); не используйте флаг `-v`.
+
+## Поиск
+
+`GET /api/requests?q=...` — умный фильтр: свободный текст и команды
+`объект:`, `статус:`, `залог:да|нет`, `приоритет:`, `тег:`, `архив:да|нет|все`, `цена>=5000`.
+Строка не подставляется в SQL: она разбирается в `RequestFilter`, а запрос строится через JPA Criteria.
+
+## Тесты
+
+```bash
+mvn test
+```

@@ -104,10 +104,10 @@ public class RentalRequestService {
         String number = resolveNumber(request.requestNumber(), null);
         RentalRequest entity = new RentalRequest(UUID.randomUUID(), number, listing, renter, actor);
         apply(entity, request, listing, renter, actor);
-        requests.saveAndFlush(entity);
-        audit.record("REQUEST_CREATED", "RENTAL_REQUEST", entity.getId(),
-                "Создана заявка " + entity.getRequestNumber(), Map.of());
-        return mapper.toResponse(entity);
+        RentalRequest saved = requests.saveAndFlush(entity);
+        audit.record("REQUEST_CREATED", "RENTAL_REQUEST", saved.getId(),
+                "Создана заявка " + saved.getRequestNumber(), Map.of());
+        return mapper.toResponse(saved);
     }
 
     /** Изменяет заявку только при совпадении optimistic version. */
