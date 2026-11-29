@@ -15,7 +15,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
-/** Создаёт первого администратора только в пустой базе и только из внешних секретов. */
+/** Создаёт первого администратора, пока войти администратором некому, и только из внешних секретов. */
 @Component
 public class BootstrapAdmin implements CommandLineRunner {
     private static final Logger log = LoggerFactory.getLogger(BootstrapAdmin.class);
@@ -35,11 +35,12 @@ public class BootstrapAdmin implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        if (users.count() > 0) return;
+        // Пользователи из КР №1 не имеют BCrypt-пароля, поэтому проверяется наличие именно входящего администратора.
+        if (users.existsByRolesContainingAndPasswordHashStartingWith(Role.ADMIN, "$2")) return;
         String email = properties.bootstrap().email();
         String password = properties.bootstrap().password();
         if (email == null || email.isBlank() || password == null || password.isBlank()) {
-            log.warn("Database is empty, but bootstrap administrator variables are not configured");
+            log.warn("No administrator can sign in, but bootstrap administrator variables are not configured");
             return;
         }
         email = email.trim().toLowerCase(Locale.ROOT);

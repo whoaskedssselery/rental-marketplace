@@ -1,4 +1,9 @@
-CREATE EXTENSION IF NOT EXISTS btree_gist;
+-- Развитие схемы КР №1 до серверной: UUID, аудит, refresh-сессии, версии, архив.
+-- Данные из таблиц КР №1 переносятся в новые таблицы, после чего старые удаляются.
+
+-- Имя ограничения КР №1 переиспользуется новой таблицей заявок.
+ALTER TABLE rental_requests DROP CONSTRAINT no_overlapping_active_requests;
+
 
 CREATE TABLE app_user (
     id UUID PRIMARY KEY,
@@ -137,3 +142,63 @@ CREATE INDEX idx_audit_occurred ON audit_event (occurred_at DESC);
 CREATE INDEX idx_audit_actor ON audit_event (lower(actor_email));
 CREATE INDEX idx_audit_event_type ON audit_event (event_type);
 CREATE INDEX idx_audit_entity ON audit_event (entity_type, entity_id);
+
+-- ===== Перенос данных КР №1 =====
+
+CREATE TEMPORARY TABLE user_map ON COMMIT DROP AS
+    SELECT id AS old_id, gen_random_uuid() AS new_id FROM users;
+CREATE TEMPORARY TABLE listing_map ON COMMIT DROP AS
+    SELECT id AS old_id, gen_random_uuid() AS new_id FROM listings;
+CREATE TEMPORARY TABLE request_map ON COMMIT DROP AS
+    SELECT id AS old_id, gen_random_uuid() AS new_id FROM rental_requests;
+
+-- Пароли настольного клиента хранятся в другом формате, поэтому вход по ним невозможен:
+-- администратор выдаёт временный пароль через «Сбросить пароль».
+INSERT INTO app_user (id, email, display_name, phone, password_hash, enabled,
+                      password_change_required, created_at, updated_at)
+SELECT m.new_id, lower(u.email), u.full_name, u.phone, '!', TRUE, TRUE, u.created_at, u.created_at
+FROM users u JOIN user_map m ON m.old_id = u.id;
+
+INSERT INTO app_user_role (user_id, role)
+SELECT m.new_id, u.role FROM users u JOIN user_map m ON m.old_id = u.id;
+
+INSERT INTO rental_listing (id, code, title, description, category, price_per_day, owner_id,
+                            active, created_at, updated_at)
+SELECT m.new_id, 'OBJ-' || lpad(l.id::text, 4, '0'), l.title, l.description, l.category,
+       l.price_per_day, o.new_id, l.available, l.created_at, l.created_at
+FROM listings l
+JOIN listing_map m ON m.old_id = l.id
+JOIN user_map o ON o.old_id = l.owner_id;
+
+-- Приоритет рассчитывается по тем же правилам, что и в PriorityCalculator (залог не внесён).
+INSERT INTO rental_request (id, request_number, listing_id, renter_id, start_date, end_date,
+                            rental_days, status, total_price, priority_level, created_at, updated_at)
+SELECT m.new_id, 'REQ-KR1-' || lpad(r.id::text, 4, '0'), l.new_id, u.new_id, r.start_date, r.end_date,
+       r.end_date - r.start_date, r.status, r.total_price,
+       CASE
+           WHEN r.status IN ('COMPLETED', 'CANCELLED', 'REJECTED') THEN 'NOT_APPLICABLE'
+           WHEN r.status = 'ACTIVE' AND r.end_date - CURRENT_DATE <= 1 THEN 'HIGH'
+           WHEN r.status = 'ACTIVE' THEN 'NORMAL'
+           WHEN r.start_date - CURRENT_DATE <= 3 THEN 'URGENT'
+           WHEN r.start_date - CURRENT_DATE <= 7 THEN 'HIGH'
+           ELSE 'NORMAL'
+       END,
+       r.created_at, r.created_at
+FROM rental_requests r
+JOIN request_map m ON m.old_id = r.id
+JOIN listing_map l ON l.old_id = r.listing_id
+JOIN user_map u ON u.old_id = r.renter_id;
+
+-- Отзывы КР №1 сохраняются как заметки к заявкам.
+INSERT INTO request_note (id, request_id, author_id, body, pinned, created_at, updated_at)
+SELECT gen_random_uuid(), m.new_id, u.new_id,
+       'Отзыв, оценка ' || v.rating || '/5. ' || coalesce(v.comment, ''), FALSE, v.created_at, v.created_at
+FROM reviews v
+JOIN rental_requests r ON r.id = v.request_id
+JOIN request_map m ON m.old_id = r.id
+JOIN user_map u ON u.old_id = r.renter_id;
+
+DROP TABLE reviews;
+DROP TABLE rental_requests;
+DROP TABLE listings;
+DROP TABLE users;
