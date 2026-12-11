@@ -1,0 +1,10 @@
+<resources>
+    <color name="primary">#0F766E</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="background">#F3F5F4</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="text">#1C2321</color>
+    <color name="muted">#5B6662</color>
+    <color name="outline">#D5DBD8</color>
+    <color name="error">#B42318</color>
+</resources>

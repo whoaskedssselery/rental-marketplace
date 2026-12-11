@@ -1,0 +1,23 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:name=".RentalApp" android:label="@string/app_name" android:icon="@drawable/ic_rental"
+        android:theme="@style/Theme.Rental" android:allowBackup="false"
+        android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction_rules" android:usesCleartextTraffic="false"
+        android:supportsRtl="true">
+        <activity android:name=".ui.LoginActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".ui.HomeActivity" android:exported="false" />
+        <activity android:name=".ui.AnalyticsActivity" android:exported="false" />
+        <activity android:name=".ui.RequestsActivity" android:exported="false" />
+        <activity android:name=".ui.RequestDetailActivity" android:exported="false" />
+        <activity android:name=".ui.RequestFormActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.ListingsActivity" android:exported="false" />
+        <activity android:name=".ui.UsersActivity" android:exported="false" />
+        <activity android:name=".ui.AuditActivity" android:exported="false" />
+        <activity android:name=".ui.PasswordActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+    </application>
+</manifest>

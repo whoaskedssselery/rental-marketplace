@@ -168,6 +168,9 @@ public class RentalRequestService {
             throw new BadRequestException("Для удаления требуется заголовок X-Confirm-Delete: PERMANENTLY_DELETE");
         }
         RentalRequest entity = require(id);
+        if (!entity.isArchived()) {
+            throw new BadRequestException("Окончательно удалить можно только архивную заявку");
+        }
         String number = entity.getRequestNumber();
         requests.delete(entity);
         audit.record("REQUEST_PERMANENTLY_DELETED", "RENTAL_REQUEST", id,
