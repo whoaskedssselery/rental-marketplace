@@ -31,6 +31,9 @@ docker compose --env-file .env up -d --wait
 
 Или одной командой из корня: `powershell -ExecutionPolicy Bypass -File .\backend\start-compose.ps1`.
 
+Compose сначала собирает React-клиент сервисом `web-build` на Bun, затем запускает Java API,
+который раздаёт готовые файлы на том же порту. Системные Node.js и npm не нужны.
+
 - Web-интерфейс: http://localhost:8080/ (заявки, объекты, пользователи, аудит, статистика;
   оформление повторяет настольный клиент)
 - Swagger UI: http://localhost:8080/swagger-ui.html (доступ у администратора после входа в web)
@@ -79,3 +82,44 @@ docker compose --env-file .env up -d --wait
 ```bash
 mvn test
 ```
+
+## Разработка веб-клиента
+
+Исходники находятся в `../frontend/`: React + TypeScript strict, Vite, Biome,
+TanStack Query, Zustand, React Hook Form и Zod. Серверные данные хранятся в Query;
+Zustand хранит только сессию в памяти. Внешний роутер для пяти вкладок не используется.
+
+Установите Bun 1.4.5. Из корня репозитория:
+
+```bash
+bun install --cwd frontend --frozen-lockfile
+bun run --cwd frontend dev
+```
+
+Vite открывает веб на `http://localhost:5173` и проксирует `/api`, Swagger и OpenAPI
+к запущенному backend на `http://localhost:8080`. Авторизация использует тот же
+HttpOnly refresh cookie, access token не записывается в localStorage.
+
+Проверки и production-сборка:
+
+```bash
+bun run --cwd frontend check
+bun run --cwd frontend test
+bun run --cwd frontend test:e2e
+bun run --cwd frontend build
+```
+
+Для браузерных тестов один раз установите Chromium: из `frontend/` выполните
+`bunx playwright install chromium`. Можно использовать установленный Chrome, задав
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. Браузерные тесты используют подменённый API.
+
+Vite складывает сборку в `backend/target/frontend`; Maven включает её в `static/`
+внутри JAR. Чтобы пересобрать веб и проверить Java одной командой, из `backend/`:
+
+```bash
+mvn -Pweb verify
+```
+
+Для запуска Java с пересборкой веба: `mvn -Pweb spring-boot:run` (с настройками
+подключения к БД и секретами из окружения). Обычный `mvn test` проверяет только Java.
+Скомпилированный веб, `node_modules` и результаты проверок не хранятся в Git.
