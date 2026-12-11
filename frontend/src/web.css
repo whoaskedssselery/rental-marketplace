@@ -1,0 +1,127 @@
+/* Небольшие дополнения для React-форм; базовый визуальный стиль остаётся общим. */
+button,
+.button {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.pagination {
+  align-items: center;
+}
+.pagination-count {
+  min-width: 5ch;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: #a8b2ad;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: #7d8983;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #a8b2ad transparent;
+  }
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+legend {
+  padding: 0 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.form-actions {
+  margin-top: 12px;
+}
+.field-error {
+  color: var(--danger);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.stats h2 {
+  font-size: 16px;
+}
+.tabs button[aria-current="page"] {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+}
+.auth form > fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.auth p {
+  margin: 0;
+}
+.stat-row span:last-child {
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 12px;
+  padding: 10px;
+  background: var(--surface);
+  z-index: 5;
+}
+.skip-link:focus {
+  top: 8px;
+}
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+input,
+textarea {
+  caret-color: var(--accent);
+}
+.numeric {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 600px) {
+  .auth {
+    margin: 20px 12px;
+    padding: 24px;
+    max-width: none;
+  }
+  .panel {
+    padding: 12px;
+  }
+  .panel.row > label {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .panel.row input,
+  .panel.row select {
+    width: 100%;
+  }
+  .dialog-body {
+    padding: 16px;
+  }
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
