@@ -4,6 +4,8 @@
 `backend/` и `frontend/`. Запуск через Docker Compose, Bun и Maven описан в
 [инструкции серверной версии](backend/README.md).
 
+Нативный Android-клиент КР4 на Java находится в `android-client/`; [настройка и сборка](android-client/README.md).
+
 Настольное приложение на JavaFX поверх PostgreSQL: пользователи, объекты аренды, заявки на аренду и отзывы. Есть CRUD через окна и формы, поиск, фильтры, сортировка, статистика и экспорт в Excel.
 
 Архитектура: FXML (View) -> Controller -> Service -> Repository/DAO (JDBC) -> PostgreSQL.
