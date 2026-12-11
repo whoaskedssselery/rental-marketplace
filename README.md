@@ -1,5 +1,9 @@
 # Маркетплейс аренды — КР2
 
+Серверная версия на Spring Boot и веб-клиент React + TypeScript находятся в
+`backend/` и `frontend/`. Запуск через Docker Compose, Bun и Maven описан в
+[инструкции серверной версии](backend/README.md).
+
 Настольное приложение на JavaFX поверх PostgreSQL: пользователи, объекты аренды, заявки на аренду и отзывы. Есть CRUD через окна и формы, поиск, фильтры, сортировка, статистика и экспорт в Excel.
 
 Архитектура: FXML (View) -> Controller -> Service -> Repository/DAO (JDBC) -> PostgreSQL.

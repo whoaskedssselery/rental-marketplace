@@ -1,6 +1,16 @@
 name: rental-marketplace-backend
 
 services:
+  web-build:
+    image: oven/bun:1.4.5
+    working_dir: /workspace/frontend
+    volumes:
+      - ../frontend:/workspace/frontend:ro
+      - ./src/main/resources/static:/workspace/backend/src/main/resources/static:ro
+      - frontend_modules:/workspace/frontend/node_modules
+      - frontend_dist:/workspace/backend/target/frontend
+    command: sh -c 'bun install --frozen-lockfile && bun run build'
+
   db:
     image: postgres:17-alpine
     restart: unless-stopped
@@ -26,6 +36,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      web-build:
+        condition: service_completed_successfully
     working_dir: /workspace
     environment:
       SPRING_BOOT_VERSION: ${SPRING_BOOT_VERSION:-3.5.5}
@@ -51,6 +63,7 @@ services:
       - ./pom.xml:/workspace/pom.xml:ro
       - ./src:/workspace/src:ro
       - backend_target:/workspace/target
+      - frontend_dist:/workspace/target/frontend:ro
       - maven_cache:/root/.m2
     command: >-
       mvn -B -ntp -DskipTests
@@ -67,6 +80,8 @@ services:
       - no-new-privileges:true
 
 volumes:
+  frontend_modules:
+  frontend_dist:
   rental_marketplace_postgres:
   backend_target:
   maven_cache:
