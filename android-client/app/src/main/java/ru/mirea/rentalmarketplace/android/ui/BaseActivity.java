@@ -14,7 +14,6 @@ import androidx.core.view.WindowInsetsCompat;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import java.io.IOException;
 import java.util.LinkedHashMap;
@@ -100,24 +99,57 @@ public abstract class BaseActivity extends AppCompatActivity {
 
   protected LinearLayout screen() {
     content.removeAllViews();
-    ScrollView scroll = new ScrollView(this);
-    scroll.setFillViewport(true);
-    column = new LinearLayout(this);
-    column.setOrientation(LinearLayout.VERTICAL);
-    column.setPadding(dp(16), dp(12), dp(16), dp(24));
-    scroll.addView(column);
-    content.addView(scroll);
+    getLayoutInflater().inflate(R.layout.screen_scroll, content, true);
+    column = content.findViewById(R.id.screen_column);
     return column;
   }
 
+  protected View screen(int layout) {
+    LinearLayout parent = screen();
+    View view = getLayoutInflater().inflate(layout, parent, false);
+    parent.addView(view);
+    return view;
+  }
+
+  protected View form(int layout) {
+    return getLayoutInflater().inflate(layout, content, false);
+  }
+
+  protected EditText input(View root, int id, String initial) {
+    EditText input = root.findViewById(id);
+    input.setText(initial == null ? "" : initial);
+    android.view.ViewParent parent = input.getParent();
+    while (parent != null && !(parent instanceof TextInputLayout)) parent = parent.getParent();
+    input.setTag(parent);
+    return input;
+  }
+
+  protected Spinner select(View root, int id, String[] values, int selected) {
+    Spinner spinner = root.findViewById(id);
+    spinner.setAdapter(
+        new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, values));
+    spinner.setSelection(Math.max(0, selected));
+    return spinner;
+  }
+
+  protected CheckBox checked(View root, int id, boolean selected) {
+    CheckBox check = root.findViewById(id);
+    check.setChecked(selected);
+    return check;
+  }
+
+  protected void click(View root, int id, Runnable action) {
+    root.findViewById(id)
+        .setOnClickListener(
+            v -> {
+              if (!busy) action.run();
+            });
+  }
+
   protected TextView text(LinearLayout target, String value) {
-    TextView view = new TextView(this);
+    TextView view = (TextView) getLayoutInflater().inflate(R.layout.view_text, target, false);
     view.setText(value);
-    view.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
-    view.setTextColor(getColor(R.color.text));
-    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-    params.bottomMargin = dp(12);
-    target.addView(view, params);
+    target.addView(view);
     return view;
   }
 
@@ -127,52 +159,13 @@ public abstract class BaseActivity extends AppCompatActivity {
   }
 
   protected MaterialButton button(LinearLayout target, String label, Runnable action) {
-    MaterialButton button = new MaterialButton(this);
-    button.setText(label);
-    button.setAllCaps(false);
-    button.setMinHeight(dp(48));
-    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-    params.bottomMargin = dp(8);
-    target.addView(button, params);
-    button.setOnClickListener(
+    MaterialButton view =
+        (MaterialButton) getLayoutInflater().inflate(R.layout.view_button, target, false);
+    view.setText(label);
+    view.setOnClickListener(
         v -> {
           if (!busy) action.run();
         });
-    return button;
-  }
-
-  protected TextInputEditText field(LinearLayout target, String label, String value, int type) {
-    TextInputLayout wrapper = new TextInputLayout(this);
-    wrapper.setHint(label);
-    TextInputEditText input = new TextInputEditText(wrapper.getContext());
-    input.setInputType(type);
-    input.setText(value == null ? "" : value);
-    input.setSaveEnabled(false); // Passwords/forms never enter instance-state bundles.
-    wrapper.addView(input);
-    input.setTag(wrapper);
-    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-    params.bottomMargin = dp(12);
-    target.addView(wrapper, params);
-    return input;
-  }
-
-  protected Spinner choice(LinearLayout target, String label, String[] values, int selected) {
-    text(target, label);
-    Spinner spinner = new Spinner(this);
-    spinner.setAdapter(
-        new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, values));
-    spinner.setSelection(Math.max(0, selected));
-    spinner.setMinimumHeight(dp(48));
-    target.addView(spinner, new LinearLayout.LayoutParams(-1, -2));
-    return spinner;
-  }
-
-  protected CheckBox check(LinearLayout target, String label, boolean checked) {
-    com.google.android.material.checkbox.MaterialCheckBox view =
-        new com.google.android.material.checkbox.MaterialCheckBox(this);
-    view.setText(label);
-    view.setChecked(checked);
-    view.setMinHeight(dp(48));
     target.addView(view);
     return view;
   }
@@ -181,10 +174,14 @@ public abstract class BaseActivity extends AppCompatActivity {
     return input.getText().toString();
   }
 
-  protected void action(String label, Runnable action) {
+  protected void menu(int resource) {
+    ((MaterialToolbar) findViewById(R.id.toolbar)).inflateMenu(resource);
+  }
+
+  protected void action(int id, Runnable action) {
     ((MaterialToolbar) findViewById(R.id.toolbar))
         .getMenu()
-        .add(label)
+        .findItem(id)
         .setOnMenuItemClickListener(
             item -> {
               if (!busy) action.run();

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/action_create" android:title="@string/action_create"/>
+    <item android:id="@+id/action_bulk" android:title="@string/action_bulk"/>
+    <item android:id="@+id/action_import" android:title="@string/action_import"/>
+    <item android:id="@+id/action_export" android:title="@string/action_export"/>
+</menu>

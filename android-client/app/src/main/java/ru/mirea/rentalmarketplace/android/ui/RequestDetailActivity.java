@@ -2,11 +2,12 @@ package ru.mirea.rentalmarketplace.android.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.InputType;
+import android.view.View;
 import android.widget.*;
 import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.*;
+import ru.mirea.rentalmarketplace.android.R;
 import ru.mirea.rentalmarketplace.android.model.RentalDtos.*;
 import ru.mirea.rentalmarketplace.android.util.RentalFormat;
 
@@ -151,16 +152,9 @@ public final class RequestDetailActivity extends BaseActivity {
   }
 
   private void editNote(Note note) {
-    LinearLayout form = new LinearLayout(this);
-    form.setOrientation(LinearLayout.VERTICAL);
-    form.setPadding(dp(16), 0, dp(16), 0);
-    EditText body =
-        field(
-            form,
-            "Текст заметки",
-            note == null ? "" : note.body,
-            InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-    CheckBox pinned = check(form, "Закрепить", note != null && note.pinned);
+    View form = form(R.layout.dialog_note);
+    EditText body = input(form, R.id.note_body, note == null ? "" : note.body);
+    CheckBox pinned = checked(form, R.id.note_pinned, note != null && note.pinned);
     AlertDialog dialog =
         new MaterialAlertDialogBuilder(this)
             .setTitle(note == null ? "Новая заметка" : "Изменить заметку")

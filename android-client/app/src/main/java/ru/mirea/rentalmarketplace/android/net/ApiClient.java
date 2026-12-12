@@ -158,16 +158,20 @@ public final class ApiClient {
   }
 
   private boolean refresh(SessionManager.Snapshot original) throws IOException {
-    // A separate client has no authenticator: refresh cannot recurse or deadlock on 401.
-    Response<AuthResult> response =
-        publicApi.refresh(Map.of("refreshToken", original.refreshToken)).execute();
-    if (response.isSuccessful()) return sessions.rotate(original, response.body());
-    if (response.errorBody() != null) response.errorBody().close();
-    if (response.code() == 400 || response.code() == 401 || response.code() == 403) {
-      sessions.clear(original.generation);
-      return false;
+    // Refresh uses its own client. Every failure ends only the original session generation.
+    try {
+      Response<AuthResult> response =
+          publicApi.refresh(Map.of("refreshToken", original.refreshToken)).execute();
+      if (response.isSuccessful()) {
+        if (sessions.rotate(original, response.body())) return true;
+        if (sessions.snapshot().generation != original.generation) return false;
+      }
+      if (response.errorBody() != null) response.errorBody().close();
+    } catch (IOException | RuntimeException failure) {
+      // A transport failure during refresh is terminal, as required by KR4.
     }
-    throw new IOException("Не удалось восстановить сессию. Проверьте соединение и повторите вход");
+    sessions.clear(original.generation);
+    return false;
   }
 
   private SessionManager.Snapshot checkedSession() throws IOException {

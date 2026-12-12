@@ -1,14 +1,13 @@
 package ru.mirea.rentalmarketplace.android.ui;
 
 import android.os.Bundle;
-import android.text.InputType;
-import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import com.google.android.material.button.MaterialButton;
+import ru.mirea.rentalmarketplace.android.R;
 import ru.mirea.rentalmarketplace.android.model.RentalDtos.Page;
 import ru.mirea.rentalmarketplace.android.ui.adapter.RecordAdapter;
 
@@ -40,81 +39,50 @@ public abstract class PagedActivity<T> extends BaseActivity {
       page = state.getInt("page");
       query = state.getString("query", "");
     }
-    LinearLayout root = new LinearLayout(this);
-    root.setOrientation(LinearLayout.VERTICAL);
-    root.setPadding(dp(12), dp(8), dp(12), dp(8));
-    content.addView(root);
-    if (searchable()) {
-      LinearLayout searchArea = new LinearLayout(this);
-      boolean wide = getResources().getConfiguration().screenWidthDp >= 600;
-      searchArea.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-      searchArea.setGravity(Gravity.CENTER_VERTICAL);
-      root.addView(searchArea, new LinearLayout.LayoutParams(-1, -2));
-      search = field(searchArea, "Поиск", query, InputType.TYPE_CLASS_TEXT);
-      MaterialButton find =
-          button(
-              searchArea,
-              "Найти",
-              () -> {
-                query = value(search).trim();
-                page = 0;
-                load();
-              });
-      if (wide) {
-        ((View) search.getTag()).setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
-        LinearLayout.LayoutParams findParams = new LinearLayout.LayoutParams(-2, -2);
-        findParams.leftMargin = dp(8);
-        find.setLayoutParams(findParams);
-      }
-    }
-    actions = new LinearLayout(this);
-    actions.setOrientation(LinearLayout.VERTICAL);
-    root.addView(actions);
-    empty = text(root, "Записей пока нет");
-    empty.setVisibility(View.GONE);
-    refresh = new SwipeRefreshLayout(this);
-    RecyclerView list = new RecyclerView(this);
+    getLayoutInflater().inflate(R.layout.screen_paged, content, true);
+    search = input(content, R.id.search_input, query);
+    content.findViewById(R.id.search_area).setVisibility(searchable() ? View.VISIBLE : View.GONE);
+    click(
+        content,
+        R.id.search_find,
+        () -> {
+          query = value(search).trim();
+          page = 0;
+          load();
+        });
+    actions = content.findViewById(R.id.list_actions);
+    empty = content.findViewById(R.id.empty_records);
+    refresh = content.findViewById(R.id.list_refresh);
+    RecyclerView list = content.findViewById(R.id.list_records);
     list.setLayoutManager(new LinearLayoutManager(this));
     adapter = createAdapter();
     list.setAdapter(adapter);
-    refresh.addView(list);
-    root.addView(refresh, new LinearLayout.LayoutParams(-1, 0, 1));
     refresh.setOnRefreshListener(
         () -> {
           if (busy) refresh.setRefreshing(false);
           else load();
         });
-    LinearLayout pager = new LinearLayout(this);
-    pager.setGravity(Gravity.CENTER_VERTICAL);
-    root.addView(pager);
-    previous = new MaterialButton(this);
-    previous.setText("Назад");
-    previous.setMinHeight(dp(48));
-    previous.setOnClickListener(
-        v -> {
-          if (!busy && page > 0) {
+    previous = content.findViewById(R.id.page_previous);
+    next = content.findViewById(R.id.page_next);
+    counter = content.findViewById(R.id.page_counter);
+    click(
+        content,
+        R.id.page_previous,
+        () -> {
+          if (page > 0) {
             page--;
             load();
           }
         });
-    pager.addView(previous);
-    counter = new TextView(this);
-    counter.setGravity(Gravity.CENTER);
-    pager.addView(counter, new LinearLayout.LayoutParams(0, -2, 1));
-    next = new MaterialButton(this);
-    next.setText("Вперёд");
-    next.setMinHeight(dp(48));
-    next.setOnClickListener(
-        v -> {
-          if (!busy) {
-            page++;
-            load();
-          }
+    click(
+        content,
+        R.id.page_next,
+        () -> {
+          page++;
+          load();
         });
-    pager.addView(next);
-    previous.setEnabled(false);
-    next.setEnabled(false);
-    action("Обновить", this::load);
+    menu(R.menu.refresh);
+    action(R.id.action_refresh, this::load);
   }
 
   @Override

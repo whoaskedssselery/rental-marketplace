@@ -1,10 +1,11 @@
 package ru.mirea.rentalmarketplace.android.ui;
 
 import android.os.Bundle;
-import android.text.InputType;
+import android.view.View;
 import android.widget.*;
 import java.time.LocalDate;
 import java.util.*;
+import ru.mirea.rentalmarketplace.android.R;
 import ru.mirea.rentalmarketplace.android.model.RentalDtos.*;
 import ru.mirea.rentalmarketplace.android.util.*;
 
@@ -52,19 +53,15 @@ public final class RequestFormActivity extends BaseActivity {
     for (Listing listing : data.listings)
       if (listing.active || (existing != null && listing.id.equals(existing.listingId)))
         listings.add(listing);
-    LinearLayout form = screen();
+    View form = screen(R.layout.form_request);
     if (listings.isEmpty()) {
-      text(
-          form, "Нет активных объектов аренды. Администратор должен добавить объект в справочник.");
+      error("Нет активных объектов аренды. Администратор должен добавить объект в справочник.");
+      form.findViewById(R.id.request_save).setEnabled(false);
+      form.findViewById(R.id.request_calculate).setEnabled(false);
       return;
     }
-    int type = InputType.TYPE_CLASS_TEXT;
     EditText number =
-        field(
-            form,
-            "Номер (пусто — автоматически)",
-            existing == null ? "" : existing.requestNumber,
-            type);
+        input(form, R.id.request_number, existing == null ? "" : existing.requestNumber);
     String[] names =
         listings.stream()
             .map(
@@ -74,48 +71,64 @@ public final class RequestFormActivity extends BaseActivity {
     if (existing != null)
       for (int i = 0; i < listings.size(); i++)
         if (listings.get(i).id.equals(existing.listingId)) selected = i;
-    Spinner listing = choice(form, "Объект аренды", names, selected);
-    text(form, "Арендатор: " + (existing == null ? user().displayName : existing.renterName));
+    Spinner listing = select(form, R.id.request_listing, names, selected);
+    ((TextView) form.findViewById(R.id.request_renter))
+        .setText("Арендатор: " + (existing == null ? user().displayName : existing.renterName));
     EditText start =
-        field(
+        input(
             form,
-            "Начало (ГГГГ-ММ-ДД)",
-            existing == null ? LocalDate.now().toString() : existing.startDate,
-            InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_DATE);
+            R.id.request_start,
+            existing == null ? LocalDate.now().toString() : existing.startDate);
     EditText end =
-        field(
+        input(
             form,
-            "Конец (ГГГГ-ММ-ДД)",
-            existing == null ? LocalDate.now().plusDays(1).toString() : existing.endDate,
-            InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_DATE);
+            R.id.request_end,
+            existing == null ? LocalDate.now().plusDays(1).toString() : existing.endDate);
+    EditText price =
+        input(
+            form,
+            R.id.request_price,
+            (existing == null ? listings.get(selected).pricePerDay : existing.totalPrice)
+                .toPlainString());
+    click(
+        form,
+        R.id.request_calculate,
+        () -> {
+          String problem = Validation.dateError(value(start).trim(), value(end).trim());
+          if (problem != null) {
+            error(problem);
+            return;
+          }
+          long days =
+              java.time.temporal.ChronoUnit.DAYS.between(
+                  LocalDate.parse(value(start).trim()), LocalDate.parse(value(end).trim()));
+          price.setText(
+              listings
+                  .get(listing.getSelectedItemPosition())
+                  .pricePerDay
+                  .multiply(java.math.BigDecimal.valueOf(days))
+                  .toPlainString());
+        });
     Spinner status =
-        choice(
+        select(
             form,
-            "Статус",
+            R.id.request_status,
             Arrays.stream(RentalFormat.STATUSES).map(RentalFormat::label).toArray(String[]::new),
             existing == null ? 0 : Arrays.asList(RentalFormat.STATUSES).indexOf(existing.status));
-    CheckBox deposit = check(form, "Залог оплачен", existing != null && existing.depositPaid);
+    CheckBox deposit =
+        checked(form, R.id.request_deposit, existing != null && existing.depositPaid);
     EditText pickup =
-        field(form, "Место выдачи", existing == null ? "" : existing.pickupLocation, type);
+        input(form, R.id.request_pickup, existing == null ? "" : existing.pickupLocation);
     EditText comment =
-        field(
-            form,
-            "Комментарий арендатора",
-            existing == null ? "" : existing.renterComment,
-            type | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input(form, R.id.request_comment, existing == null ? "" : existing.renterComment);
     EditText tags =
-        field(
+        input(
             form,
-            "Теги через запятую",
-            existing == null || existing.tags == null ? "" : String.join(", ", existing.tags),
-            type);
-    text(
+            R.id.request_tags,
+            existing == null || existing.tags == null ? "" : String.join(", ", existing.tags));
+    click(
         form,
-        "Сумма, число дней аренды и приоритет рассчитываются сервером по датам и цене объекта.");
-    if (existing != null) text(form, "Текущая сумма: " + RentalFormat.money(existing.totalPrice));
-    button(
-        form,
-        "Сохранить",
+        R.id.request_save,
         () -> {
           RequestUpsert values = new RequestUpsert();
           values.requestNumber = value(number).trim();
@@ -128,6 +141,12 @@ public final class RequestFormActivity extends BaseActivity {
             return;
           }
           values.status = RentalFormat.STATUSES[status.getSelectedItemPosition()];
+          try {
+            values.totalPrice = Validation.price(value(price));
+          } catch (IllegalArgumentException ex) {
+            price.setError(ex.getMessage());
+            return;
+          }
           values.depositPaid = deposit.isChecked();
           values.pickupLocation = value(pickup).trim();
           values.renterComment = value(comment).trim();

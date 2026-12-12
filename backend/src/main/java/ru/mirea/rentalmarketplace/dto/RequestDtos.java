@@ -1,5 +1,8 @@
 package ru.mirea.rentalmarketplace.dto;
 
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -19,8 +22,9 @@ public final class RequestDtos {
     }
 
     /**
-     * Входная модель создания и изменения заявки. Стоимость, число дней и приоритет
-     * рассчитываются на сервере и из запроса не принимаются.
+     * Входная модель заявки. Сумма задаётся пользователем; если она не передана старым
+     * клиентом, сервер сохраняет прежнюю сумму или рассчитывает её по тарифу при смене дат/объекта.
+     * Число дней и приоритет всегда вычисляются.
      */
     public record RequestUpsert(
             @Size(max = 100) String requestNumber,
@@ -33,7 +37,9 @@ public final class RequestDtos {
             @Size(max = 200) String pickupLocation,
             @Size(max = 1000) String renterComment,
             @Size(max = 20) Set<@NotBlank @Size(max = 50) String> tags,
-            Long version) {
+            Long version,
+            @DecimalMin("0.01") @DecimalMax("99999999.99") @Digits(integer = 8, fraction = 2)
+            BigDecimal totalPrice) {
     }
 
     /** Выходная карточка заявки. */

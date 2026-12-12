@@ -1,11 +1,12 @@
 package ru.mirea.rentalmarketplace.android.ui;
 
 import android.os.Bundle;
-import android.text.InputType;
+import android.view.View;
 import android.widget.*;
 import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.*;
+import ru.mirea.rentalmarketplace.android.R;
 import ru.mirea.rentalmarketplace.android.model.RentalDtos.*;
 import ru.mirea.rentalmarketplace.android.ui.adapter.RecordAdapter;
 import ru.mirea.rentalmarketplace.android.util.*;
@@ -57,41 +58,24 @@ public final class UsersActivity extends PagedActivity<User> {
   }
 
   private void edit(User user) {
-    LinearLayout form = new LinearLayout(this);
-    form.setOrientation(LinearLayout.VERTICAL);
-    form.setPadding(dp(16), 0, dp(16), 0);
-    EditText name =
-        field(form, "ФИО", user == null ? "" : user.displayName, InputType.TYPE_CLASS_TEXT);
-    EditText email =
-        field(
-            form,
-            "Email",
-            user == null ? "" : user.email,
-            InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-    EditText password =
-        user == null
-            ? field(
-                form,
-                "Временный пароль",
-                "",
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD)
-            : null;
-    CheckBox enabled = check(form, "Учётная запись включена", user == null || user.enabled);
-    enabled.setVisibility(user == null ? android.view.View.GONE : android.view.View.VISIBLE);
+    View form = form(R.layout.dialog_user);
+    EditText name = input(form, R.id.user_name, user == null ? "" : user.displayName);
+    EditText email = input(form, R.id.user_email, user == null ? "" : user.email);
+    EditText password = input(form, R.id.user_password, "");
+    ((View) password.getTag()).setVisibility(user == null ? View.VISIBLE : View.GONE);
+    CheckBox enabled = checked(form, R.id.user_enabled, user == null || user.enabled);
+    enabled.setVisibility(user == null ? View.GONE : View.VISIBLE);
     String[] codes = {"RENTER", "OWNER", "ADMIN"};
+    int[] roleIds = {R.id.role_renter, R.id.role_owner, R.id.role_admin};
     List<CheckBox> roles = new ArrayList<>();
-    for (String code : codes)
+    for (int i = 0; i < codes.length; i++)
       roles.add(
-          check(
-              form,
-              RentalFormat.label(code),
-              user == null ? code.equals("RENTER") : user.hasRole(code)));
-    ScrollView scroll = new ScrollView(this);
-    scroll.addView(form);
+          checked(
+              form, roleIds[i], user == null ? codes[i].equals("RENTER") : user.hasRole(codes[i])));
     AlertDialog dialog =
         new MaterialAlertDialogBuilder(this)
             .setTitle(user == null ? "Новый пользователь" : "Изменить пользователя")
-            .setView(scroll)
+            .setView(form)
             .setNegativeButton("Отмена", null)
             .setPositiveButton("Сохранить", null)
             .create();
@@ -149,15 +133,8 @@ public final class UsersActivity extends PagedActivity<User> {
   }
 
   private void reset(User user) {
-    LinearLayout form = new LinearLayout(this);
-    form.setOrientation(LinearLayout.VERTICAL);
-    form.setPadding(dp(16), 0, dp(16), 0);
-    EditText password =
-        field(
-            form,
-            "Новый временный пароль",
-            "",
-            InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+    View form = form(R.layout.dialog_reset);
+    EditText password = input(form, R.id.reset_password, "");
     AlertDialog dialog =
         new MaterialAlertDialogBuilder(this)
             .setTitle("Сброс пароля: " + user.displayName)

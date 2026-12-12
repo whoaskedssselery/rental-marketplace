@@ -39,6 +39,7 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Reader;
 import java.io.Writer;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -140,7 +141,7 @@ public class CsvRequestService {
         output.write("\ufeff".getBytes(StandardCharsets.UTF_8));
         RequestFilter filter = parser.parse(query);
         try (Writer writer = new OutputStreamWriter(output, StandardCharsets.UTF_8);
-             CSVPrinter printer = new CSVPrinter(writer, CSVFormat.DEFAULT.builder().setHeader(HEADERS).get())) {
+             CSVPrinter printer = new CSVPrinter(writer, CSVFormat.DEFAULT.builder().setHeader(exportHeaders()).get())) {
             int page = 0;
             while (true) {
                 var result = requests.findAll(RequestSpecifications.from(filter),
@@ -151,7 +152,7 @@ public class CsvRequestService {
                             safeCell(dto.requestNumber()), safeCell(dto.listingCode()),
                             safeCell(entity.getRenter().getEmail()), dto.startDate(), dto.endDate(),
                             dto.status(), dto.depositPaid(), safeCell(dto.pickupLocation()),
-                            safeCell(dto.renterComment()), safeCell(String.join("|", dto.tags())));
+                            safeCell(dto.renterComment()), safeCell(String.join("|", dto.tags())), dto.totalPrice());
                 }
                 if (result.isLast()) break;
                 page++;
@@ -175,7 +176,7 @@ public class CsvRequestService {
                 .setTrim(true)
                 .get();
         try (Reader reader = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8));
-             CSVParser csv = CSVParser.parse(reader, format)) {
+             CSVParser csv = CSVParser.parse(skipBom(reader), format)) {
             validateHeaders(csv.getHeaderMap());
             for (CSVRecord record : csv) {
                 total++;
@@ -215,6 +216,12 @@ public class CsvRequestService {
         return new ParsedFile(total, List.copyOf(validRows), List.copyOf(issues));
     }
 
+    private static Reader skipBom(Reader reader) throws IOException {
+        reader.mark(1);
+        if (reader.read() != '\ufeff') reader.reset();
+        return reader;
+    }
+
     private ParsedRow toRow(CSVRecord record, long rowNumber) {
         String number = required(record, "requestNumber");
         String listingCode = required(record, "listingCode");
@@ -235,8 +242,16 @@ public class CsvRequestService {
                 nullable(record, "pickupLocation"),
                 nullable(record, "renterComment"),
                 parseTags(nullable(record, "tags")),
-                null);
+                null,
+                record.isMapped("totalPrice") && nullable(record, "totalPrice") != null
+                        ? new BigDecimal(nullable(record, "totalPrice")) : null);
         return new ParsedRow(rowNumber, request);
+    }
+
+    private static String[] exportHeaders() {
+        String[] result = Arrays.copyOf(HEADERS, HEADERS.length + 1);
+        result[HEADERS.length] = "totalPrice";
+        return result;
     }
 
     private static void validateHeaders(Map<String, Integer> actual) {

@@ -2,10 +2,10 @@ package ru.mirea.rentalmarketplace.android.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.InputType;
+import android.view.View;
 import android.widget.EditText;
-import android.widget.LinearLayout;
 import java.util.Map;
+import ru.mirea.rentalmarketplace.android.R;
 import ru.mirea.rentalmarketplace.android.util.Validation;
 
 public final class PasswordActivity extends BaseActivity {
@@ -22,15 +22,15 @@ public final class PasswordActivity extends BaseActivity {
       continueAfterInitialChange();
       return;
     }
-    LinearLayout form = screen();
-    text(form, "От 12 до 128 символов: заглавная и строчная буквы, цифра и специальный символ.");
-    int type = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
-    EditText current = initial ? null : field(form, "Текущий пароль", "", type);
-    EditText next = field(form, "Новый пароль", "", type);
-    EditText repeat = field(form, "Повторите новый пароль", "", type);
-    button(
+    View form = screen(R.layout.form_password);
+    EditText current = input(form, R.id.password_current, "");
+    ((View) current.getTag()).setVisibility(initial ? View.GONE : View.VISIBLE);
+    EditText next = input(form, R.id.password_next, "");
+    EditText repeat = input(form, R.id.password_repeat, "");
+    form.findViewById(R.id.password_logout).setVisibility(initial ? View.VISIBLE : View.GONE);
+    click(
         form,
-        "Сохранить пароль",
+        R.id.password_save,
         () -> {
           String secret = value(next), old = initial ? "" : value(current);
           String problem = Validation.passwordError(secret, user().email);
@@ -77,9 +77,9 @@ public final class PasswordActivity extends BaseActivity {
             }
           });
     if (initial)
-      button(
+      click(
           form,
-          "Выйти",
+          R.id.password_logout,
           () ->
               work(
                   () -> {
@@ -90,12 +90,11 @@ public final class PasswordActivity extends BaseActivity {
   }
 
   private void continueAfterInitialChange() {
-    LinearLayout form = screen();
-    text(form, "Пароль изменён. Обновите сессию, чтобы продолжить работу.");
-    button(form, "Продолжить", this::restore);
-    button(
+    View form = screen(R.layout.form_password_continue);
+    click(form, R.id.password_continue, this::restore);
+    click(
         form,
-        "Выйти",
+        R.id.password_logout,
         () ->
             work(
                 () -> {
