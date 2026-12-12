@@ -227,9 +227,17 @@ public class RentalRequestService {
             throw new BadRequestException("Дата окончания должна быть позже даты начала");
         }
         int days = (int) ChronoUnit.DAYS.between(start, end);
-        BigDecimal total = listing.getPricePerDay().multiply(BigDecimal.valueOf(days));
-        if (total.compareTo(MAX_TOTAL) > 0) {
-            throw new BadRequestException("Итоговая стоимость превышает допустимый предел");
+        BigDecimal total = request.totalPrice();
+        if (total == null) {
+            boolean sameRental = entity.getListing() != null
+                    && listing.getId().equals(entity.getListing().getId())
+                    && start.equals(entity.getStartDate()) && end.equals(entity.getEndDate());
+            total = sameRental && entity.getTotalPrice() != null ? entity.getTotalPrice()
+                    : listing.getPricePerDay().multiply(BigDecimal.valueOf(days));
+        }
+        if (total.compareTo(new BigDecimal("0.01")) < 0 || total.compareTo(MAX_TOTAL) > 0
+                || total.stripTrailingZeros().scale() > 2) {
+            throw new BadRequestException("Сумма от 0,01 до 99 999 999,99, не более двух знаков после запятой");
         }
         if (BLOCKING.contains(request.status()) && !entity.isArchived()
                 && requests.existsOverlapping(listing.getId(), start, end, BLOCKING,
