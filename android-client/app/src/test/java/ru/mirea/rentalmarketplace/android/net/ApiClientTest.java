@@ -203,4 +203,31 @@ public class ApiClientTest {
     assertEquals("/api/auth/2fa/verify", server.takeRequest().getPath());
     assertEquals("test-access-new", sessions.snapshot().accessToken);
   }
+
+  @Test
+  public void serverErrorDuringRefreshEndsSession() throws Exception {
+    server.enqueue(new MockResponse().setResponseCode(401));
+    server.enqueue(new MockResponse().setResponseCode(503));
+    assertThrows(ApiException.class, () -> client.execute(client.api.listings(false)));
+    assertNull(sessions.snapshot().user);
+    assertNull(sessions.snapshot().refreshToken);
+    assertFalse(client.restoreSession());
+  }
+
+  @Test
+  public void disconnectedRefreshEndsSession() throws Exception {
+    server.enqueue(json(REFRESH).setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY));
+    assertFalse(client.restoreSession());
+    assertNull(sessions.snapshot().user);
+    assertNull(sessions.snapshot().accessToken);
+    assertNull(sessions.snapshot().refreshToken);
+  }
+
+  @Test
+  public void incompleteRefreshBodyEndsSession() throws Exception {
+    server.enqueue(json("{}"));
+    assertFalse(client.restoreSession());
+    assertNull(sessions.snapshot().user);
+    assertNull(sessions.snapshot().refreshToken);
+  }
 }
