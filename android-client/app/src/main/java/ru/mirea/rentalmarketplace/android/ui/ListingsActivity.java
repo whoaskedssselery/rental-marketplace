@@ -1,12 +1,13 @@
 package ru.mirea.rentalmarketplace.android.ui;
 
 import android.os.Bundle;
-import android.text.InputType;
+import android.view.View;
 import android.widget.*;
 import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.math.BigDecimal;
 import java.util.*;
+import ru.mirea.rentalmarketplace.android.R;
 import ru.mirea.rentalmarketplace.android.model.RentalDtos.*;
 import ru.mirea.rentalmarketplace.android.ui.adapter.RecordAdapter;
 import ru.mirea.rentalmarketplace.android.util.RentalFormat;
@@ -79,32 +80,19 @@ public final class ListingsActivity extends PagedActivity<Listing> {
   }
 
   private void edit(Listing listing) {
-    LinearLayout form = new LinearLayout(this);
-    form.setOrientation(LinearLayout.VERTICAL);
-    form.setPadding(dp(16), 0, dp(16), 0);
-    int type = InputType.TYPE_CLASS_TEXT;
-    EditText code = field(form, "Код", listing == null ? "" : listing.code, type);
-    EditText title = field(form, "Название", listing == null ? "" : listing.title, type);
-    EditText category = field(form, "Категория", listing == null ? "" : listing.category, type);
+    View form = form(R.layout.dialog_listing);
+    EditText code = input(form, R.id.listing_code, listing == null ? "" : listing.code);
+    EditText title = input(form, R.id.listing_title, listing == null ? "" : listing.title);
+    EditText category = input(form, R.id.listing_category, listing == null ? "" : listing.category);
     EditText price =
-        field(
-            form,
-            "Цена за день, руб.",
-            listing == null ? "" : listing.pricePerDay.toPlainString(),
-            InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        input(form, R.id.listing_price, listing == null ? "" : listing.pricePerDay.toPlainString());
     EditText description =
-        field(
-            form,
-            "Описание",
-            listing == null ? "" : listing.description,
-            type | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-    CheckBox active = check(form, "Активный объект", listing == null || listing.active);
-    ScrollView scroll = new ScrollView(this);
-    scroll.addView(form);
+        input(form, R.id.listing_description, listing == null ? "" : listing.description);
+    CheckBox active = checked(form, R.id.listing_active, listing == null || listing.active);
     AlertDialog dialog =
         new MaterialAlertDialogBuilder(this)
             .setTitle(listing == null ? "Новый объект" : "Изменить объект")
-            .setView(scroll)
+            .setView(form)
             .setNegativeButton("Отмена", null)
             .setPositiveButton("Сохранить", null)
             .create();

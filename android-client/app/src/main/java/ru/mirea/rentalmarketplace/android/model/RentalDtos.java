@@ -68,6 +68,7 @@ public final class RentalDtos {
     public boolean depositPaid;
     public Set<String> tags;
     public Long version;
+    public BigDecimal totalPrice;
   }
 
   public static class Note {

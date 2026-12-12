@@ -30,4 +30,12 @@ public class ValidationTest {
     assertThrows(IllegalArgumentException.class, () -> Validation.tags("x".repeat(51)));
     assertEquals(java.util.Set.of(), Validation.tags(" , "));
   }
+
+  @Test
+  public void rentalPriceAcceptsLocaleDecimalAndRejectsInvalidAmounts() {
+    assertEquals(new java.math.BigDecimal("1234.56"), Validation.price("1234,56"));
+    assertEquals(new java.math.BigDecimal("99999999.99"), Validation.price("99999999.99"));
+    for (String value : new String[] {"", "0", "-1", "0.001", "100000000", "1e3", "NaN"})
+      assertThrows(IllegalArgumentException.class, () -> Validation.price(value));
+  }
 }

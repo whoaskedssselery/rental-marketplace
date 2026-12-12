@@ -2,8 +2,8 @@ package ru.mirea.rentalmarketplace.android.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.MenuItem;
+import android.view.View;
 import android.widget.*;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -14,6 +14,7 @@ import okhttp3.MediaType;
 import okhttp3.MultipartBody;
 import okhttp3.RequestBody;
 import okhttp3.ResponseBody;
+import ru.mirea.rentalmarketplace.android.R;
 import ru.mirea.rentalmarketplace.android.model.RentalDtos.*;
 import ru.mirea.rentalmarketplace.android.ui.adapter.RecordAdapter;
 import ru.mirea.rentalmarketplace.android.util.*;
@@ -74,12 +75,13 @@ public final class RequestsActivity extends PagedActivity<RentalRequest> {
     ((com.google.android.material.textfield.TextInputLayout) search.getTag())
         .setHelperText("Фильтры: статус:new залог:да цена>=1000 архив:да");
     if (user().canEdit()) {
-      action("Создать заявку", () -> open(RequestFormActivity.class));
+      menu(R.menu.requests);
+      action(R.id.action_create, () -> open(RequestFormActivity.class));
       bulk =
           ((com.google.android.material.appbar.MaterialToolbar)
                   findViewById(ru.mirea.rentalmarketplace.android.R.id.toolbar))
               .getMenu()
-              .add("Массовая операция (0)");
+              .findItem(R.id.action_bulk);
       bulk.setOnMenuItemClickListener(
           item -> {
             if (!busy) bulkDialog();
@@ -87,7 +89,7 @@ public final class RequestsActivity extends PagedActivity<RentalRequest> {
           });
       bulk.setEnabled(false);
       action(
-          "Импорт CSV",
+          R.id.action_import,
           () ->
               new MaterialAlertDialogBuilder(this)
                   .setTitle("Режим импорта")
@@ -98,7 +100,7 @@ public final class RequestsActivity extends PagedActivity<RentalRequest> {
                         picker.launch(new String[] {"*/*"});
                       })
                   .show());
-      action("Экспорт CSV", () -> saver.launch("rental-requests.csv"));
+      action(R.id.action_export, () -> saver.launch("rental-requests.csv"));
     }
   }
 
@@ -138,25 +140,23 @@ public final class RequestsActivity extends PagedActivity<RentalRequest> {
   }
 
   private void bulkDialog() {
-    LinearLayout form = new LinearLayout(this);
-    form.setOrientation(LinearLayout.VERTICAL);
-    form.setPadding(dp(16), 0, dp(16), 0);
+    View form = form(R.layout.dialog_bulk);
     String[] codes = {"ARCHIVE", "RESTORE", "SET_STATUS", "ADD_TAG", "REMOVE_TAG"};
     Spinner action =
-        choice(
+        select(
             form,
-            "Действие",
+            R.id.bulk_action,
             new String[] {
               "Архивировать", "Восстановить", "Изменить статус", "Добавить тег", "Удалить тег"
             },
             0);
     Spinner status =
-        choice(
+        select(
             form,
-            "Статус",
+            R.id.bulk_status,
             Arrays.stream(RentalFormat.STATUSES).map(RentalFormat::label).toArray(String[]::new),
             0);
-    EditText tag = field(form, "Тег", "", InputType.TYPE_CLASS_TEXT);
+    EditText tag = input(form, R.id.bulk_tag, "");
     AlertDialog dialog =
         new MaterialAlertDialogBuilder(this)
             .setTitle("Выбрано: " + selected.size())

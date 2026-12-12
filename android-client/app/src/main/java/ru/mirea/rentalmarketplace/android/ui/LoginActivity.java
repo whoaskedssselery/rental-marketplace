@@ -2,10 +2,9 @@ package ru.mirea.rentalmarketplace.android.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.LinearLayout;
+import ru.mirea.rentalmarketplace.android.R;
 
 public final class LoginActivity extends BaseActivity {
   private long loginGeneration;
@@ -30,22 +29,12 @@ public final class LoginActivity extends BaseActivity {
   }
 
   private void showLogin() {
-    LinearLayout form = screen();
-    heading(form, "Маркетплейс аренды");
-    text(form, "Войдите в свою учётную запись");
-    EditText email =
-        field(
-            form,
-            "Email",
-            "",
-            InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-    EditText password =
-        field(
-            form, "Пароль", "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-    password.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
-    button(
+    View form = screen(R.layout.form_login);
+    EditText email = input(form, R.id.login_email, "");
+    EditText password = input(form, R.id.login_password, "");
+    click(
         form,
-        "Войти",
+        R.id.login_submit,
         () -> {
           String address = value(email).trim(), secret = value(password);
           if (!android.util.Patterns.EMAIL_ADDRESS.matcher(address).matches() || secret.isEmpty()) {
@@ -63,9 +52,9 @@ public final class LoginActivity extends BaseActivity {
                 else enter();
               });
         });
-    button(
+    click(
         form,
-        "Восстановить сессию",
+        R.id.login_restore,
         () ->
             work(
                 () -> app.client.restoreSession(),
@@ -76,13 +65,11 @@ public final class LoginActivity extends BaseActivity {
   }
 
   private void showCode(String challenge) {
-    LinearLayout form = screen();
-    heading(form, "Код из письма");
-    text(form, "Введите шестизначный код подтверждения входа");
-    EditText code = field(form, "Код", "", InputType.TYPE_CLASS_NUMBER);
-    button(
+    View form = screen(R.layout.form_code);
+    EditText code = input(form, R.id.login_code, "");
+    click(
         form,
-        "Подтвердить",
+        R.id.code_submit,
         () -> {
           String digits = value(code).trim();
           if (!digits.matches("[0-9]{6}")) {
@@ -96,7 +83,7 @@ public final class LoginActivity extends BaseActivity {
               },
               result -> enter());
         });
-    button(form, "Назад ко входу", this::showLogin);
+    click(form, R.id.code_back, this::showLogin);
   }
 
   private void enter() {
